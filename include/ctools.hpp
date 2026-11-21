@@ -1,4 +1,11 @@
+// ==================== LICENSE =====================
 // © Copyright CMei Projects Team 2026.
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 // Author Tips:
 // 	1.\033(\x1b,\x1B)model only can running on UNIX-like system,
 // 	or the Windows Terminal program.
@@ -14,6 +21,7 @@
 
 
 //head
+#pragma message("(C) Copyright CMei Projects 2026.")
 #pragma once
 #ifndef CMEI_CTOOLS_HPP
 #define CMEI_CTOOLS_HPP
@@ -25,18 +33,31 @@
 #include <vector>
 #include <string>
 #include <ctime>
+#include <cmath>
 #include <random>
 #include <functional>
 #include <unordered_map>
+#include <string_view>
+#include <wchar.h>
+#include "lib/ctools_errors.hpp"
 
 #ifdef _WIN32
+	#ifndef NOMINMAX	// Preventing covert definition macro "max" and "min".
+        #define NOMINMAX
+        #define CTOOLS_UNDEF_NOMINMAX
+    #endif	
+	#include <io.h>
     #include <conio.h>
     #include <windows.h>
-	#undef max
-	#undef min
+	#ifdef CTOOLS_UNDEF_NOMINMAX	// Prevent macro pollution.
+		#undef NOMINMAX
+		#undef CTOOLS_UNDEF_NOMINMAX
+	#endif
+	#define CTOOLS_IS_TTY(fd) _isatty(_fileno(fd))
 #else
     #include <unistd.h>
     #include <termios.h>
+	 #define CTOOLS_IS_TTY(fd) isatty(fileno(fd))
 #endif
 
 #ifdef _MSVC_LANG
@@ -45,6 +66,8 @@
 #else
 	#define COMPILE_STD __cplusplus
 #endif
+
+#define CTOOLS_VOID_MACRO 0
 
 // If you're also a MSVC developer, please look "./docs/super_secret/gcc_msvc.mag".
 #if defined(_MSC_VER)
@@ -94,14 +117,14 @@ namespace ctools::enums
 	#include <TargetConditionals.h>
 	#if TARGET_OS_OSX
 		#define COMPILETIME_SYSTEM ctools::enums::operation_system::MACOS
+	#elif TARGET_OS_SIMULATOR
+		#define COMPILETIME_SYSTEM ctools::enums::operation_system::APPLE_SIMULATOR
 	#elif TARGET_OS_IOS
 		#define COMPILETIME_SYSTEM ctools::enums::operation_system::IOS
 	#elif TARGET_OS_TV
 		#define COMPILETIME_SYSTEM ctools::enums::operation_system::APPLE_TV
 	#elif TARGET_OS_WATCH
 		#define COMPILETIME_SYSTEM ctools::enums::operation_system::APPLE_WATCH
-	#elif TARGET_OS_SIMULATOR
-		#define COMPILETIME_SYSTEM ctools::enums::operation_system::APPLE_SIMULATOR
 	#else
 		#define COMPILETIME_SYSTEM ctools::enums::operation_system::OTHER
 	#endif
@@ -117,7 +140,7 @@ namespace ctools::enums
 #define CTOOLS_VERSION_MAJOR 0
 #define CTOOLS_VERSION_MINOR 26
 #define CTOOLS_VERSION_PATCH 0x1101
-#define CTOOLS_VERSION_HEX ((CTOOLS_VERSION_MAJOR << 16) | (CTOOLS_VERSION_MINOR << 8) | CTOOLS_VERSION_PATCH)
+#define CTOOLS_VERSION_HEX ((CTOOLS_VERSION_MAJOR << 16) | (CTOOLS_VERSION_MINOR << 8) | (CTOOLS_VERSION_PATCH & 0xFF))
 #define MAKE_ERROR(code, msg) ctools::error(code, msg, __FILE__, __LINE__)
 
 // const
@@ -125,9 +148,10 @@ namespace cconst
 {
 	constexpr long double PI = 3.1415926535897932384626433832795L;
 	constexpr long double E = 2.7182818284590452353602874713527L;
-	constexpr long double DEG_TO_RAD = PI / 180.0;
+	constexpr long double DEG_TO_RAD = PI / 180.0L;
 	constexpr char UPPER_ALPHABET[] = {'A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z'};
 	constexpr char LOWER_ALPHABET[] = {'a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','t','u','v','w','x','y','z'};
+	constexpr char LOAD_PROGRESS_CHAR[] = {'|','/','-','\\','|'};
 	inline constexpr char charset[] =
         "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 }
@@ -135,29 +159,11 @@ namespace cconst
 // main
 namespace ctools
 {
-	enum class errors : unsigned int
-	{
-		SUCCESS = 0x0,
-		GENERAL = 0x1,
-		NULLPTR_ERR = 0x2,
-		FILE_IO = 0x3,
-		OUT_OF_MEM = 0x4,
-		INVALID_OPERATION = 0x5,
-		SEGFAULT = 0x6,
-		TLE = 0x7,
-		UNDEFINE = 0x8,
-		INVALID_TYPE = 0x9,
-		RE = 0xA,
-		ABORTED = 0xB,
-		OOB = 0xC,
-		TERMINATED = 0xD,
-		INVALID_VALUE = 0xE 
-	};
 	namespace status
 	{
-		errors success;
-		inline void reset() {success = errors::SUCCESS;}
-		inline errors get_success() {return success;}
+		inline errors now;
+		inline void reset() {now = errors::SUCCESS;}
+		inline errors get_success() {return now;}
 	}
 	namespace enums
 	{
@@ -205,8 +211,11 @@ namespace ctools
 			case errors::INVALID_TYPE:       return "INVALID_TYPE";
 			case errors::RE:                 return "RUNTIME_ERROR";
 			case errors::ABORTED:            return "PROCESS_ABORTED";
-			case errors::OOB:                return "OUT OF BOUNDS";
+			case errors::OOB:                return "OUT_OF_BOUNDS";
 			case errors::TERMINATED:         return "TERMINATED";
+			case errors::INVALID_VALUE: 	 return "INVALID_VALUE";
+			case errors::CATAST_FAILURE:     return "CATASTROPHIC_FAILURE";
+			case errors::ACCIDENTAL_DATA:    return "ACCIDENTAL_DATA";
 			default:                         return "UNKNOWN_ERROR";
 		}
 	}
@@ -228,7 +237,7 @@ namespace ctools
 		}
 	#endif
 	template <typename Type, std::size_t N>
-    void reset_array(Type (&arr)[N]) noexcept(std::is_nothrow_assignable<Type, Type>::value)
+    void reset_array(Type (&arr)[N]) noexcept(std::is_nothrow_default_constructible_v<Type> && std::is_nothrow_assignable_v<Type&, Type>)
     {
         for (std::size_t i = 0; i < N; ++i) 
 		{
@@ -261,7 +270,7 @@ namespace ctools
 	    	if(auto_endline) std::cerr << '\n';
 	    	reset_console(1);
 	    }
-		int openshell(bool clear_console = false, bool no_logo = true, bool new_window = false)
+		inline int openshell(bool clear_console = false, bool no_logo = true, bool new_window = false)
 		{
 			(void)no_logo;
 			std::string cmd = "bash";
@@ -297,17 +306,13 @@ namespace ctools
 	    	if(auto_endline) std::cerr << '\n';
 	    	std::cout.flush();
 	    }
-		int openshell(bool clear_console = false, bool no_logo = true, bool new_window = false)
+		inline int openshell(bool clear_console = false, bool no_logo = true, bool new_window = false)
 		{
+			if (clear_console) std::system("cls");
 			std::string cmd = "powershell";
-			if(clear_console) system("cls");
-			if(new_window)
-			{
-				if(no_logo)	cmd = "start powershell -NoLogo";
-				else cmd = "start powershell";
-			}
-			if(no_logo) cmd = "powershell -NoLogo";
-			return system(cmd.c_str());
+			if (no_logo) cmd += " -NoLogo";
+			if (new_window) cmd = "start \"\" " + cmd;
+			return std::system(cmd.c_str());
 		}
     #endif
     template <typename Type>
@@ -330,7 +335,7 @@ namespace ctools
     {
 		return a < b? a:b;
 	}
-	bool is_prime(long long n) noexcept
+	inline bool is_prime(long long n) noexcept
 	{
 		if(n < 2) return 0;
 		if(n < 4) return 1;
@@ -361,7 +366,8 @@ namespace ctools
 		{
             int start = (bar_width - percent_len) / 2;
             if (start < 0) start = 0;
-            for (int i = 0; i < percent_len && start + i < bar_width; ++i) {
+            for (int i = 0; i < percent_len && start + i < bar_width; ++i) 
+			{
                 bar[start + i] = percent[i];
             }
         }
@@ -371,18 +377,18 @@ namespace ctools
         if (fraction >= 1.0) os << '\n';
         os.flush();
     }
-	inline double sqrt(double obj)
+	inline double sqrt(double x) 
 	{
-		if (obj < 0) return -1.0;
-		if (obj == 0) return 0.0;
-		double x = obj;
-		double last = 0.0;
-		while (x != last) 
+		if (x < 0) return -1.0;
+		if (x == 0) return 0.0;
+		double g = x;
+		for (int i = 0; i < 64; ++i) 
 		{
-			last = x;
-			x = (x + obj / x) / 2.0;
+			double ng = 0.5 * (g + x / g);
+			if (std::abs(ng - g) < 1e-15) return ng;
+			g = ng;
 		}
-		return x;
+		return g;
 	}
 	inline constexpr long long pow_int(long long base, unsigned int exp) noexcept
 	{
@@ -400,31 +406,23 @@ namespace ctools
     {
         if constexpr (std::is_integral_v<T> && std::is_integral_v<U>) 
 		{
-            return pow_int(base, static_cast<unsigned int>(exp));
-        } 
+			if (exp < 0) return 0;
+			return pow_int(base, static_cast<unsigned int>(exp));
+		}
         else 
 		{
             return std::pow(base, exp);
         }
 	}
-	std::string toggle_case(std::string str, enums::letters_class to_letter_class)
+	inline std::string& toggle_case(std::string& str, enums::letters_class to_letter_class) noexcept
 	{
-		std::size_t l = str.length();
 		if(to_letter_class == enums::letters_class::LOWER)
 		{
-			for(std::size_t i = 0;i < l;i++)
-			{
-				char a = str[i];
-				if(a >= 'A' && a <= 'Z') str[i] += 32;
-			}
+			for(char& c : str) if(c >= 'A' && c <= 'Z') c += 32;
 		}
 		else if(to_letter_class == enums::letters_class::UPPER)
 		{
-			for(std::size_t i = 0;i < l;i++)
-			{
-				char a = str[i];
-				if(a >= 'a' && a <= 'z') str[i] -= 32;
-			}
+			for(char& c : str) if(c >= 'a' && c <= 'z') c -= 32;
 		}
 		return str;
 	}
@@ -436,7 +434,7 @@ namespace ctools
 				return tmp;
 		#else
 				struct termios oldt, newt;
-				tcgetattr(STDIN_FILENO, &oldt);
+				if (tcgetattr(STDIN_FILENO, &oldt) != 0) return static_cast<char>(getchar());
 				newt = oldt;
 				newt.c_lflag &= ~(ICANON | ECHO);
 				tcsetattr(STDIN_FILENO, TCSANOW, &newt);
@@ -446,7 +444,7 @@ namespace ctools
 				return ch;
 		#endif
     }
-    int choice(const std::vector<std::string>& opt, std::string message = "Enter Your Choice:") 
+    inline int choice(const std::vector<std::string>& opt, std::string message = "Enter Your Choice:") 
 	{
         for (size_t i = 0; i < opt.size(); ++i) 
 		{
@@ -471,11 +469,15 @@ namespace ctools
             std::cout << "\a";
         }
 	}
-	inline char ascii_code(const int code) noexcept
+	inline bool isaterminal()
+	{
+		return (bool)CTOOLS_IS_TTY(stdout) != 0;
+	}
+	inline char turn_char(const int code) noexcept
 	{
 		return static_cast<char>(code);
 	}
-	inline int get_ascii_code(const char c) noexcept
+	inline int code_of(const char c) noexcept
 	{
 		return static_cast<int>(c);
 	}
@@ -500,6 +502,7 @@ namespace ctools
     }
     inline std::string random_string(int length, const std::string& charset) 
 	{
+		if (charset.empty() || length <= 0) return {};
         static std::random_device rd;
         static std::mt19937 gen(rd());
         std::uniform_int_distribution<> dis(0, charset.size() - 1);
@@ -512,12 +515,12 @@ namespace ctools
         }
         return result;
     }
-	void sleep(int ms)
+	inline void sleep(unsigned int ms)
 	{
 		#ifdef _WIN32
-			Sleep(ms);
+			Sleep(static_cast<DWORD>(ms));
 		#else
-			usleep(ms * 1000);
+			usleep(static_cast<useconds_t>(ms) * 1000);
 		#endif
 	}
 	template <typename T>
@@ -548,7 +551,7 @@ namespace ctools
 		delete p;
 		p = nullptr;
 	}
-	void cppio_optimise(bool undo_or_do = 1)
+	inline void cppio_optimise(bool undo_or_do = 1)
 	{
 		if(undo_or_do)
 		{
@@ -561,7 +564,7 @@ namespace ctools
 			std::ios::sync_with_stdio(true);
 		}
 	}
-	void fatal(const char *message, const int code = 1, const bool color = 0)
+	inline void fatal(const char *message, const int code = 1, const bool color = 0)
 	{
 		if(color) std::cerr << "\033[31m";
 		if(message == nullptr)
@@ -590,7 +593,7 @@ namespace ctools
 	{
 		if(source == nullptr)
 		{
-			status::success = ctools::errors::INVALID_VALUE;
+			status::now = ctools::errors::INVALID_VALUE;
 			return;
 		}
 		for(std::size_t i = 0; i < size; i++)
@@ -645,6 +648,71 @@ namespace ctools
 		}
 		explicit operator bool() const noexcept { return data != nullptr; }
 	};
+	template <typename F>
+	class scope_exit
+	{
+		private:
+			F f_;
+			bool active_ = true;
+		public:
+			explicit scope_exit(F f) noexcept(std::is_nothrow_move_constructible_v<F>)
+				: f_(std::move(f)) {}
+
+			scope_exit(scope_exit&& other) noexcept(std::is_nothrow_move_constructible_v<F>)
+				: f_(std::move(other.f_)), active_(other.active_)
+			{
+				other.active_ = false;
+			}
+			scope_exit(const scope_exit&) = delete;
+			scope_exit& operator=(const scope_exit&) = delete;
+			scope_exit& operator=(scope_exit&&) = delete;
+			~scope_exit() noexcept { if (active_) f_(); }
+			void dismiss() noexcept { active_ = false; }
+	};
+	template <typename F>
+	scope_exit(F) -> scope_exit<std::decay_t<F>>;
+
+	// Recommendation
+	template <typename F>
+	scope_exit<std::decay_t<F>> make_scope_exit(F&& f)
+		noexcept(std::is_nothrow_constructible_v<std::decay_t<F>, F&&>)
+	{
+		return scope_exit<std::decay_t<F>>(std::forward<F>(f));
+	}
+	// WARNING! Please start a new line before you call it if you dose't want clear screen.
+	inline void small_progress_bar(const short now_progress, const bool completed = false)
+	{
+		if(now_progress > 5)
+		{
+			status::now = errors::INVALID_VALUE;
+			return;
+		}
+		if(completed)
+		{
+			std::cout << "\rDone. ";
+		}
+		std::cout << '\r';
+		switch(now_progress)
+		{
+			case 1:
+				std::cout << cconst::LOAD_PROGRESS_CHAR[0] << std::flush;
+				break;
+			case 2:
+				std::cout << cconst::LOAD_PROGRESS_CHAR[1] << std::flush;
+				break;
+			case 3:
+				std::cout << cconst::LOAD_PROGRESS_CHAR[2] << std::flush;
+				break;
+			case 4:
+				std::cout << cconst::LOAD_PROGRESS_CHAR[3] << std::flush;
+				break;
+			case 5:
+				std::cout << cconst::LOAD_PROGRESS_CHAR[4] << std::flush;
+				break;
+			default:
+				status::now = errors::ACCIDENTAL_DATA;
+		}
+	}
 	inline std::size_t strlen(const char a[])
 	{
 		if(a == nullptr) return 0;
@@ -663,21 +731,16 @@ namespace ctools
 				triggers[trigger_name].push_back(action);
 			}
 
-			void emit(const std::string& trigger_name, Args... args) 
+			void emit(const std::string& name, const Args&... args) 
 			{
-				auto it = triggers.find(trigger_name);
-				if (it != triggers.end()) 
-				{
-					for (auto& action : it->second) 
-					{
-						action(args...);
-					}
-				}
+				auto it = triggers.find(name);
+				if (it == triggers.end()) return;
+				for (auto& act : it->second) act(args...);
 			}
 	};
-	std::string omit_space(const std::string &target)
+	inline std::string omit_space(std::string &target) 
 	{
-		std::string temp = "";
+		std::string temp;
 		temp.reserve(target.length());
 		for(char c : target)
 		{
@@ -768,4 +831,4 @@ namespace ctrl
 
 #pragma message("[OK] ctools load completed.")
 
-#endif
+#endif // CMEI_CTOOLS_HPP

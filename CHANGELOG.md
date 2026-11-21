@@ -138,7 +138,7 @@ int choice(const std::vector<std::string>& opt, std::string message = "Enter You
 ### Added
 - Added [CONTRIBUTING.md](./CONTRIBUTING.md).
 - Added a empty [SUPPORT.md](./docs/SUPPORT.md).
-### Delete
+### Removed
 - For follow the `DRY Rule`, Delete `lib/basic.hpp`.
 
 ## [Indev 26.11.01-SUB1] - 2026-11-8
@@ -152,12 +152,22 @@ int choice(const std::vector<std::string>& opt, std::string message = "Enter You
 - Fixed `C2988` template parsing errors caused by MSVC's buggy attribute parser.
 - Eliminated `C4244` data loss warnings via `static_cast`.
 - Fixed signed/unsigned comparison warnings (`-Wsign-compare`) in GCC.
-**Special Notice**
-- Today is Double-Eleven (Singles' Day & Shopping Festival)! Happy holiday!
 
 ## [Indev 26.11.01-2026111120BF] - 2026-11-11
 ### Fixed
 - Fixed badge error in [README.md](./README.md).
+
+## [Indev 26.11.02] - 2026-11-21
+### Added
+- Added class `scope_exit`. It will do something before exit scopes.
+- Added function `small_progress_bar`. Functionally similar to function `print_progress_bar`.
+- Added file ![posixall.h](./include/lib/posixall.h). Include it will include all commonly used POSIX file.
+- Added `inline` to all untemplated funtion.
+### Changed
+- Changed License to the Mozilla Public License, v. 2.0.
+- Moved error codes define from ![./include/ctools.hpp](./include/ctools.hpp) to ![./include/lib/ctools_errors.hpp(A)](./include/lib/ctools_errors.hpp).
+### Fixed
+- Fixed Bug In function `openshell`(Windows Fork).
 
 # Known Issues
 - Windows native CMD (not Terminal) does not support ANSI colors.

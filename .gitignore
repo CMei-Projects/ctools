@@ -12,6 +12,7 @@ Thumbs.db
 /build/
 /out/
 /bin/
+/.log/
 *.o
 *.obj
 *.out

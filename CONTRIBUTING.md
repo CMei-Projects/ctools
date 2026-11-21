@@ -27,7 +27,7 @@ To maintain the quality and cross-platform compatibility of `ctools`, please ens
 2.  Write your code. Follow the coding style guidelines below.
 3.  Test your code. Ensure it compiles with zero warnings:
     ```bash
-    g++ -std=c++17 -fsyntax-only -Wall -Wextra -Wno-pragma-once-outside-header ctools.hpp
+    g++ -std=c++17 -fsyntax-only -Wall -Wextra -Wno-pragma-once-outside-header -Wpedantic ./include/ctools.hpp
     ```
 4.  Commit your changes. Follow the commit message convention:
     ```bash

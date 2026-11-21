@@ -40,6 +40,7 @@
 [![GitCode](https://img.shields.io/badge/GitCode-2C2C2C?logo=git&logoColor=white)](https://gitcode.com/cmei-projects/ctools)
 [![CI](https://github.com/CMei-Projects/ctools/actions/workflows/ci.yml/badge.svg)](https://github.com/CMei-Projects/ctools/actions/workflows/ci.yml)
 
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Version](https://img.shields.io/badge/version-Indev_26.11__01-blue)](CHANGELOG.md)
 ![Status](https://img.shields.io/badge/Status-Indev-yellow)  
@@ -54,6 +55,9 @@ A single-header, cross-platform C++ utility library for terminal manipulation, m
 - 📊 **Progress Bar**: Terminal progress bar for long-running loops.
 - 🎲 **Random String**: random 100~1:$1\%$ to all numbers.
 > 🚀 **G++ First!** For the best experience, we highly recommend using the GNU Compiler (GCC/G++).
+### Environment Tested
+![Windows](https://img.shields.io/badge/Tested%20on-Windows-0078D6?logo=windows&logoColor=white)
+![Linux](https://img.shields.io/badge/Tested%20on-Linux-FCC624?logo=linux&logoColor=black)
 
 ## 📦 Version
 **Current:** `Indev 26.11_01` (API subject to breaking changes).  
@@ -72,6 +76,11 @@ int main()
 ```
 
 ## 📋 Requirements
+### Compiler & Environment
+![GCC](https://img.shields.io/badge/GCC-Support-brightgreen?logo=gnu&logoColor=white)
+![Clang](https://img.shields.io/badge/Clang-Support-brightgreen?logo=llvm&logoColor=white)
+![MSVC](https://img.shields.io/badge/MSVC-Experimental-orange)
+![Windows](https://img.shields.io/badge/Windows-Tested-0078D6)
 ### C++17 (or higher)
 Cross-platform: Linux (bash/terminal) & Windows (PowerShell / Windows Terminal)
 > ### Tips
@@ -81,8 +90,8 @@ Cross-platform: Linux (bash/terminal) & Windows (PowerShell / Windows Terminal)
 Distributed under the [MIT License](https://www.opensource.org/license/mit).
 
 ## 👔 Owner
-<a href="https://www/github.com/CMei111">
-  <img src="https://github.com/CMei111.png" alt="CMei111's Avatar" width="100" height="100" style="border-radius: 50%;">
+<a href="https://www.github.com/CMei111">
+  <img src="https://www.github.com/CMei111.png" alt="CMei111's Avatar" width="100" height="100" style="border-radius: 50%;">
 </a>
 
 **CMei111** (CMei)
