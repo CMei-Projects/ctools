@@ -24,7 +24,8 @@ namespace ctools
 		TERMINATED = 0xD,
 		INVALID_VALUE = 0xE,
 		CATAST_FAILURE = 0xF,
-		ACCIDENTAL_DATA = 0x10
+		ACCIDENTAL_DATA = 0x10,
+		ENV_UNAPPLICABLE = 0x11
 	};
 }
 #endif

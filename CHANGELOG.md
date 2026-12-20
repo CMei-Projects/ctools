@@ -141,11 +141,11 @@ int choice(const std::vector<std::string>& opt, std::string message = "Enter You
 ### Removed
 - For follow the `DRY Rule`, Delete `lib/basic.hpp`.
 
-## [Indev 26.11.01-SUB1] - 2026-11-8
+## [Indev 26.11_01-SUB1] - 2026-11-8
 ### Added
 - Added [ci.yml](./.github/workflows/ci.yml).
 
-## [Indev 26.11.01-2026111119AS] - 2026-11-11
+## [Indev 26.11_01-2026111119AS] - 2026-11-11
 ### Fixed
 - **Passed MSVC compilation with 0 warnings!** 🎉
 - Resolved the `<windows.h>` `max`/`min` macro conflict by adding `#undef` directives.
@@ -153,11 +153,11 @@ int choice(const std::vector<std::string>& opt, std::string message = "Enter You
 - Eliminated `C4244` data loss warnings via `static_cast`.
 - Fixed signed/unsigned comparison warnings (`-Wsign-compare`) in GCC.
 
-## [Indev 26.11.01-2026111120BF] - 2026-11-11
+## [Indev 26.11_01-2026111120BF] - 2026-11-11
 ### Fixed
 - Fixed badge error in [README.md](./README.md).
 
-## [Indev 26.11.02] - 2026-11-21
+## [Indev 26.11_02] - 2026-11-21
 ### Added
 - Added class `scope_exit`. It will do something before exit scopes.
 - Added function `small_progress_bar`. Functionally similar to function `print_progress_bar`.
@@ -169,8 +169,34 @@ int choice(const std::vector<std::string>& opt, std::string message = "Enter You
 ### Fixed
 - Fixed Bug In function `openshell`(Windows Fork).
 
-## [Indev 26.12.01] - 2026-12-13
-Coming soon.
+## [Indev 26.11_03] - 2026-12-20
+### Added
+- Added `ctools::io` namespace with `null_streambuf` and `devnull` for zero-overhead stream discarding.
+- Added `percentage()` and `permillage()` math helpers.
+- Added `plain_choice()`, `char_equ()`, and `yesorno()` for enhanced terminal interaction.
+- Added `enums::yesno` enumeration.
+- Added `enable_ansi_support()` to programmatically enable ANSI escape sequences on Windows conhost.
+- Added `in_windows_terminal()` to detect Windows Terminal via `WT_SESSION` (`_dupenv_s` under MSVC, `std::getenv` under MinGW).
+- Added `dynamic<Type>` (heap-allocated value wrapper with perfect forwarding, move-only semantics) and `key_value<K, V>`.
+- Added parameter-swallowing overload for `noop(Args&&...)`.
+- Added CMake support.
+
+### Changed
+- Updated `ctrl::set_color()` to check `in_windows_terminal()` on Windows and return empty string when unsupported.
+- Moved deprecated `Classic_Swap` under `#if COMPATIBILITY` guard.
+- Added UTF-8 encoding headers (`-*- coding: utf-8 -*-` / vim modeline) and SPDX identifier.
+- Improved `CTOOLS_DEPRECATED` macro on MSVC to use `__declspec(deprecated(msg))`.
+- Added `CTOOLS_NORETURN` to `fatal()` and `noexcept` to `isaterminal()`.
+
+### Fixed
+- Fixed `plain_choice()` EOF handling when `getchar()` returns `EOF`.
+- Fixed `reset_array` `noexcept` trait to properly check `is_nothrow_default_constructible_v`.
+- Fixed `percentage`/`permillage` linkage (marked `inline`).
+- Fixed the version numbers of the questions are not unified.
+
+### Removed
+- Removed `<wchar.h>` include in favor of `<cwchar>`.
+- Removed duplicate/unused `<fstream>` related cruft where applicable.
 
 ## [Indev 26.11.02] - 2026-12-20 (Emergency Publishing)
 ### Fix

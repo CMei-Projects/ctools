@@ -42,7 +42,7 @@
 
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/version-Indev_26.11__01-blue)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-Indev_26.11__03-blue)](CHANGELOG.md)
 ![Status](https://img.shields.io/badge/Status-Indev-yellow)  
 **Status: 🚧 Experimental / Indev**  
 A single-header, cross-platform C++ utility library for terminal manipulation, math constants, and basic algorithms.
@@ -60,7 +60,7 @@ A single-header, cross-platform C++ utility library for terminal manipulation, m
 ![Linux](https://img.shields.io/badge/Tested%20on-Linux-FCC624?logo=linux&logoColor=black)
 
 ## 📦 Version
-**Current:** `Indev 26.11_01` (API subject to breaking changes).  
+**Current:** `Indev 26.11_03` (API subject to breaking changes).  
 Check [CHANGELOG.md](./CHANGELOG.md) for details.
 
 ## 🚀 Quick Start
@@ -85,6 +85,7 @@ int main()
 Cross-platform: Linux (bash/terminal) & Windows (PowerShell / Windows Terminal)
 > ### Tips
 > ctools always need C++ 17! Some old version\'s will show \"C++ 11\", but it a bug.
+> If you compile ctools in Windows (MSVC), please add `/utf-8` paramter.
 
 ## 📜 License
 Distributed under the [MIT License](https://www.opensource.org/license/mit).
@@ -102,6 +103,7 @@ Not yet collaborator. Want join? visit [Collaboration Guide](./CONTRIBUTING.md).
 ## ℹ️ Tips
 - 🔍 **Easter Eggs**: The source code contains some interesting tricks! 
 - 🚀 **Future-Proof**: `ctools` is fully compatible with the upcoming **C++26** standard (`-std=c++2c`).
+- 🔐 **Digital-Signature**: `ctools` use `GPG` to protect files has not been tampered and `CMei Projects Team`'s certificate public key can be downloaded now! [Download Now]()
 
 <details>
 <summary>👉 Click to reveal one of the interesting tricks</summary>
@@ -111,3 +113,6 @@ Look at the bottom of `ctools.hpp`. We embedded a compiler message:
 Every time you compile successfully, the compiler gives you a green (or blue) `[OK]`!
 
 </details>
+
+> [!CAUTION]
+> Do not click [this link](https://www.bilibili.com/zh-Hans/video/BV1GJ411x7h7/) under any circumstances.

@@ -1,3 +1,6 @@
+// -*- coding: utf-8 -*-
+// vim: set fileencoding=utf-8 :
+// SPDX-License-Identifier: MIT
 // ==================== LICENSE =====================
 // © Copyright CMei Projects Team 2026.
 //
@@ -38,7 +41,13 @@
 #include <functional>
 #include <unordered_map>
 #include <string_view>
-#include <wchar.h>
+#include <cwchar>
+#include <fstream>
+#include <ostream>
+#include <streambuf>
+#include <stdexcept>
+#include <filesystem>
+#include <cstdio>
 #include "lib/ctools_errors.hpp"
 
 #ifdef _WIN32
@@ -69,10 +78,9 @@
 
 #define CTOOLS_VOID_MACRO 0
 
-// If you're also a MSVC developer, please look "./docs/super_secret/gcc_msvc.mag".
 #if defined(_MSC_VER)
 	// Leave blank: Dealing with parser bugs in MSVC.
-    #define CTOOLS_DEPRECATED(msg)
+    #define CTOOLS_DEPRECATED(msg) __declspec(deprecated(msg))
     #define CTOOLS_NODISCARD
 	#define CTOOLS_NORETURN
 #else
@@ -136,10 +144,25 @@ namespace ctools::enums
     #error "ctools requires C++17 or higher. Please add -std=c++17 to your compiler options or update your compiler."
 #endif
 
-#define CTOOLS_VERSION_STRING "Indev 26.11_01"
+#if COMPATIBILITY
+	#pragma message("[WARNING] Compatibility Mode is opened. Please ONLY using it in old file.")
+	namespace ctools
+	{
+		template <typename Type>
+		CTOOLS_DEPRECATED("It too slow! Please use ctools::swap().")
+		void Classic_Swap(Type &a, Type &b) noexcept
+		{
+			Type temp = a;
+			a = b;
+			b = temp;
+		}
+	}
+#endif
+
+#define CTOOLS_VERSION_STRING "Indev 26.11_03"
 #define CTOOLS_VERSION_MAJOR 0
 #define CTOOLS_VERSION_MINOR 26
-#define CTOOLS_VERSION_PATCH 0x1101
+#define CTOOLS_VERSION_PATCH 0x1103
 #define CTOOLS_VERSION_HEX ((CTOOLS_VERSION_MAJOR << 16) | (CTOOLS_VERSION_MINOR << 8) | (CTOOLS_VERSION_PATCH & 0xFF))
 #define MAKE_ERROR(code, msg) ctools::error(code, msg, __FILE__, __LINE__)
 
@@ -159,6 +182,19 @@ namespace cconst
 // main
 namespace ctools
 {
+	namespace io
+	{
+		class null_streambuf : public std::streambuf 
+		{
+			protected:
+				int_type overflow(int_type c) override 
+				{
+					return traits_type::not_eof(c);
+				}
+		};
+		inline null_streambuf null_buf;
+		inline std::ostream devnull(&null_buf);
+	}
 	namespace status
 	{
 		inline errors now;
@@ -183,6 +219,11 @@ namespace ctools
 			ON,
 			OFF,
 			STANDBY
+		};
+		enum class yesno : bool
+		{
+			Y = true,
+			N = false
 		};
 	}
 	struct error
@@ -216,8 +257,14 @@ namespace ctools
 			case errors::INVALID_VALUE: 	 return "INVALID_VALUE";
 			case errors::CATAST_FAILURE:     return "CATASTROPHIC_FAILURE";
 			case errors::ACCIDENTAL_DATA:    return "ACCIDENTAL_DATA";
+			case errors::ENV_UNAPPLICABLE:   return "ENV_UNAPPLICABLE";
 			default:                         return "UNKNOWN_ERROR";
 		}
+	}
+	template <typename Type, std::size_t N>
+	inline constexpr std::size_t arrvalue_cnt(const Type (&)[N]) noexcept
+	{
+		return N;
 	}
 	template <typename Type>
 	void swap(Type &a, Type &b) noexcept(std::is_nothrow_move_constructible<Type>::value && std::is_nothrow_move_assignable<Type>::value)
@@ -226,16 +273,6 @@ namespace ctools
 	    a = std::move(b);
         b = std::move(temp);
 	}
-	#ifndef _MSC_VER
-		template <typename Type>
-		CTOOLS_DEPRECATED("It too slow! Please use ctools::swap().")
-		void Classic_Swap(Type &a, Type &b) noexcept
-		{
-			Type temp = a;
-			a = b;
-			b = temp;
-		}
-	#endif
 	template <typename Type, std::size_t N>
     void reset_array(Type (&arr)[N]) noexcept(std::is_nothrow_default_constructible_v<Type> && std::is_nothrow_assignable_v<Type&, Type>)
     {
@@ -252,6 +289,8 @@ namespace ctools
             arr[i] = value;
         }
     }
+	inline double percentage(double target){return target * 0.01;}
+	inline double permillage(double target){return target * 0.001;}
     #ifndef _WIN32
 	    inline void reset_console(bool reset_color_only = false)
 	    {
@@ -469,7 +508,36 @@ namespace ctools
             std::cout << "\a";
         }
 	}
-	inline bool isaterminal()
+	inline char plain_choice(const std::string &choices)
+	{
+		std::cout << '[';
+		for(std::size_t i = 0;i < choices.length();i++)
+		{
+			std::cout << choices[i] << ',';
+		}
+		std::cout << "\b]?";
+		int ch = getchar();
+		return (ch == EOF) ? '\0' : static_cast<char>(ch);
+	}
+	inline bool char_equ(char target_a, char target_b)
+	{
+		if(target_a == target_b) return true;
+		else if(target_a + 32 == target_b) return true;
+		else if(target_a == target_b + 32) return true;
+		else return false;
+	}
+	inline enums::yesno yesorno(enums::yesno default_ = enums::yesno::Y, bool new_line = true)
+	{
+		if(default_ == enums::yesno::Y) std::cout << "[Y/n]?";
+		else std::cout << "[y/N]?";
+		char anwser = get_keypress(true);
+		if(new_line) std::cout << std::endl;
+		if(char_equ(anwser, 'Y')) return enums::yesno::Y;
+		else if(char_equ(anwser, 'N')) return enums::yesno::N;
+		else return default_;
+	}
+	
+	inline bool isaterminal() noexcept
 	{
 		return (bool)CTOOLS_IS_TTY(stdout) != 0;
 	}
@@ -523,6 +591,104 @@ namespace ctools
 			usleep(static_cast<useconds_t>(ms) * 1000);
 		#endif
 	}
+	template <typename Type>
+	class dynamic 
+	{
+	private:
+		Type *ptr;
+	public:
+		template <typename... Args>
+		dynamic(Args&&... args) 
+		{
+			ptr = new Type(std::forward<Args>(args)...);
+		}
+		~dynamic()
+		{
+			delete ptr;
+		}
+		dynamic(const dynamic&) = delete;
+		dynamic& operator=(const dynamic&) = delete;
+		dynamic(dynamic&& other) noexcept : ptr(other.ptr) 
+		{
+			other.ptr = nullptr;
+		}
+		dynamic& operator=(dynamic&& other) noexcept 
+		{
+			if (this != &other) 
+			{
+				delete ptr;
+				ptr = other.ptr;
+				other.ptr = nullptr;
+			}
+			return *this;
+		}
+		explicit operator Type() const 
+		{
+			if (ptr == nullptr) throw std::runtime_error("Accessing moved-from dynamic object");
+			return *ptr;
+		}
+		explicit operator bool() const noexcept
+		{
+			return ptr != nullptr;
+		}
+		Type* get() const noexcept { return ptr; }
+	};
+	template <typename KeyType, typename ValueType>
+	class key_value
+	{
+		private:
+			KeyType *key;
+			ValueType *value;
+		public:
+			key_value()
+			{
+				key = new KeyType;
+				value = new ValueType;
+			}
+			key_value(const key_value&) = delete;
+			key_value& operator=(const key_value&) = delete;
+			void set_key(KeyType _key)
+			{
+				*key = _key;
+			}
+			void set_value(ValueType _value)
+			{
+				*value = _value;
+			}
+			~key_value()
+			{
+				delete key;
+				delete value;
+			}
+	};
+	/*
+	template <typename KeyType, typename ValueType>
+	class dictionary
+	{
+		private:
+			KeyType *keyp = nullptr;
+			ValueType *valuep = nullptr;
+			std::size_t length = 0;
+			std::size_t length_max = 0;
+		public:
+			dictionary(std::size_t init_size = 0)
+			{
+				keyp = new KeyType[init_size];
+				valuep = new ValueType[init_size];
+			}
+			std::size_t get_length() {return length;}
+			void add(KeyType key, ValueType value)
+			{
+				if(length + 1 > length_max)
+				{
+					length_max++;
+					delete keyp[];
+					delete valuep[];
+					new 
+				}
+			}
+	};
+	*/
 	template <typename T>
 	T* create_object()
 	{
@@ -564,7 +730,7 @@ namespace ctools
 			std::ios::sync_with_stdio(true);
 		}
 	}
-	inline void fatal(const char *message, const int code = 1, const bool color = 0)
+	CTOOLS_NORETURN inline void fatal(const char *message, const int code = 1, const bool color = 0)
 	{
 		if(color) std::cerr << "\033[31m";
 		if(message == nullptr)
@@ -582,11 +748,6 @@ namespace ctools
 		std::cerr.flush();
 		abort();
 	}
-	template <typename Type, std::size_t N>
-	inline constexpr std::size_t arrvalue_cnt(const Type (&)[N]) noexcept
-	{
-		return N;
-	}
 	// Set all array's value
 	template <typename Type>
 	inline void setarray(Type* source, std::size_t size, Type target)
@@ -601,52 +762,64 @@ namespace ctools
 			source[i] = target;
 		}
 	}
+	inline bool enable_ansi_support() 
+	{
+		#ifdef _WIN32
+			HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+			if (hOut == INVALID_HANDLE_VALUE) return false;
+			DWORD dwMode = 0;
+			if (!GetConsoleMode(hOut, &dwMode)) return false;
+			dwMode |= ENABLE_VIRTUAL_TERMINAL_PROCESSING;
+			if (!SetConsoleMode(hOut, dwMode)) return false;
+		#endif
+			return true;
+	}
 	template <typename Type>
 	class auto_ptr
 	{
-	private:
-		Type* data;
-	public:
-		explicit auto_ptr(Type* init = nullptr) noexcept : data(init) {}
-		~auto_ptr() 
-		{
-			delete data;
-		}
-		auto_ptr(const auto_ptr&) = delete;
-		auto_ptr& operator=(const auto_ptr&) = delete;
-		auto_ptr(auto_ptr&& other) noexcept : data(other.data)
-		{
-			other.data = nullptr;
-		}
-		auto_ptr& operator=(auto_ptr&& other) noexcept 
-		{
-			if (this != &other) {
-				delete data;
-				data = other.data;
-				other.data = nullptr;
-			}
-			return *this;
-		}
-		Type& operator*() { return *data; }
-		const Type& operator*() const { return *data; }
-		Type* operator->() { return data; }
-		const Type* operator->() const { return data; }
-		Type* get() const noexcept { return data; }
-		Type* release() noexcept 
-		{
-			Type* tmp = data;
-			data = nullptr;
-			return tmp;
-		}
-		void reset(Type* p = nullptr) noexcept 
-		{
-			if (data != p) 
+		private:
+			Type* data;
+		public:
+			explicit auto_ptr(Type* init = nullptr) noexcept : data(init) {}
+			~auto_ptr() 
 			{
 				delete data;
-				data = p;
 			}
-		}
-		explicit operator bool() const noexcept { return data != nullptr; }
+			auto_ptr(const auto_ptr&) = delete;
+			auto_ptr& operator=(const auto_ptr&) = delete;
+			auto_ptr(auto_ptr&& other) noexcept : data(other.data)
+			{
+				other.data = nullptr;
+			}
+			auto_ptr& operator=(auto_ptr&& other) noexcept 
+			{
+				if (this != &other) {
+					delete data;
+					data = other.data;
+					other.data = nullptr;
+				}
+				return *this;
+			}
+			Type& operator*() { return *data; }
+			const Type& operator*() const { return *data; }
+			Type* operator->() { return data; }
+			const Type* operator->() const { return data; }
+			Type* get() const noexcept { return data; }
+			Type* release() noexcept 
+			{
+				Type* tmp = data;
+				data = nullptr;
+				return tmp;
+			}
+			void reset(Type* p = nullptr) noexcept 
+			{
+				if (data != p) 
+				{
+					delete data;
+					data = p;
+				}
+			}
+			explicit operator bool() const noexcept { return data != nullptr; }
 	};
 	template <typename F>
 	class scope_exit
@@ -762,8 +935,33 @@ namespace ctools
 			}
 		#endif
 	}
+	#ifdef _WIN32
+		inline bool in_windows_terminal() 
+		{
+			#if defined(_MSC_VER)
+				char* wt_session = nullptr;
+				size_t sz = 0;
+				if (_dupenv_s(&wt_session, &sz, "WT_SESSION") == 0 && wt_session != nullptr) 
+				{
+					bool result = wt_session[0] != '\0';
+					free(wt_session);
+					return result;
+				}
+				return false;
+			#else
+				const char* wt_session = std::getenv("WT_SESSION");
+				return wt_session != nullptr && wt_session[0] != '\0';
+			#endif
+		}
+	#else
+		inline bool in_windows_terminal()
+		{
+			return 0;
+		}
+	#endif
+	inline void exit_time(){}
 	template <typename TargetType, typename SourceType>
-	inline TargetType type_cast(SourceType&& from)
+	TargetType type_cast(SourceType&& from)
 	{
 		return static_cast<TargetType>(std::forward<SourceType>(from));
 	}
@@ -779,9 +977,12 @@ namespace ctools
 	{
 		return CTOOLS_VERSION_STRING;
 	}
-	inline void noop() noexcept {}
+	// Placeholder mode
+	inline constexpr void noop() noexcept {}
+	// Parameter-swallowing mode
+	template <typename... Args>
+	inline constexpr void noop(Args&&...) noexcept {}
 }
-
 //Ctrl
 namespace ctrl
 {
@@ -804,11 +1005,21 @@ namespace ctrl
     inline constexpr char SI  = '\x0F';
     inline constexpr char DEL = '\x7F';
 	inline constexpr char COLOR_CTRL = '\x1B';
-	//WARNING! Windows CMD can't use ASCII \x1b char! Pleace use system("color ..."); 
+	// WARNING! Windows CMD can't use ASCII \x1b char! Pleace use system("color ..."); 
 	inline std::string set_color(int code) 
 	{
-    	return std::string(1, COLOR_CTRL) + "[" + std::to_string(code) + "m";
-    }
+		#ifdef _WIN32
+			if(ctools::in_windows_terminal()) return std::string(1, COLOR_CTRL) + "[" + std::to_string(code) + "m";
+			else
+			{
+				ctools::status::now = ctools::errors::ENV_UNAPPLICABLE;
+			}
+			return "";
+		#else
+			return std::string(1, COLOR_CTRL) + "[" + std::to_string(code) + "m";
+		#endif
+
+	}
 	inline const std::string RED = set_color(31);
     inline const std::string GREEN = set_color(32);
     inline const std::string YELLOW = set_color(33);
