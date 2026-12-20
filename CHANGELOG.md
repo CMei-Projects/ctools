@@ -176,6 +176,10 @@ Coming soon.
 ### Fix
 - Fixed CI.
 
+## [Indev 26.11.02] - 2026-12-20 (Emergency Publishing)
+### Changed
+- Changed license to `MIT`. 
+
 # Known Issues
 - Windows native CMD (not Terminal) does not support ANSI colors.
 - `openshell` only works with default terminal paths (bash/powershell).
