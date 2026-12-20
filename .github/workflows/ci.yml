@@ -25,7 +25,7 @@ jobs:
     - name: Compile on Linux (GCC)
       if: matrix.os == 'ubuntu-latest'
       run: |
-        g++ -std=c++17 -Wall -Wextra test.cpp -o test
+        g++ -std=c++17 -Wall -Wextra -I include test.cpp -o test
 
     - name: Setup MSVC (Windows)
       if: matrix.os == 'windows-latest'
@@ -34,4 +34,4 @@ jobs:
     - name: Compile on Windows (MSVC)
       if: matrix.os == 'windows-latest'
       run: |
-        cl /EHsc /std:c++17 /W4 test.cpp
+        cl /EHsc /std:c++17 /W4 /I include test.cpp

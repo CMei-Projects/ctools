@@ -169,6 +169,13 @@ int choice(const std::vector<std::string>& opt, std::string message = "Enter You
 ### Fixed
 - Fixed Bug In function `openshell`(Windows Fork).
 
+## [Indev 26.12.01] - 2026-12-13
+Coming soon.
+
+## [Indev 26.11.02] - 2026-12-20 (Emergency Publishing)
+### Fix
+- Fixed CI.
+
 # Known Issues
 - Windows native CMD (not Terminal) does not support ANSI colors.
 - `openshell` only works with default terminal paths (bash/powershell).
